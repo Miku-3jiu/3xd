@@ -1,0 +1,65 @@
+{
+  "task_id": "94e5e69982da",
+  "game_name": "羊了个羊",
+  "keywords": [
+    "羊了个羊"
+  ],
+  "timestamp": "2026-05-22T08:38:39.340456+00:00",
+  "sources": {
+    "images_found": 5,
+    "videos_found": 3,
+    "from_baidu": 0,
+    "from_bilibili": 0,
+    "from_forums": 0
+  },
+  "total_collected": 5,
+  "total_passed": 5,
+  "quality_stats": {
+    "duplicates": 0,
+    "blurry": 0,
+    "low_content": 0,
+    "unreadable": 0
+  },
+  "screenshots": [
+    {
+      "filename": "羊了个羊_0000.jpg",
+      "resolution": [
+        477,
+        635
+      ],
+      "blur_score": 2624.6
+    },
+    {
+      "filename": "羊了个羊_0001.jpg",
+      "resolution": [
+        465,
+        621
+      ],
+      "blur_score": 1832.3
+    },
+    {
+      "filename": "羊了个羊_0002.jpg",
+      "resolution": [
+        439,
+        330
+      ],
+      "blur_score": 583.8
+    },
+    {
+      "filename": "羊了个羊_0003.jpg",
+      "resolution": [
+        440,
+        330
+      ],
+      "blur_score": 1827.9
+    },
+    {
+      "filename": "羊了个羊_0004.png",
+      "resolution": [
+        512,
+        512
+      ],
+      "blur_score": 2109.8
+    }
+  ]
+}

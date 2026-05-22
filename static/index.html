@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>游戏截图采集系统</title>
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --border: #2a2a4a;
+    --primary: #6c5ce7;
+    --primary-hover: #7c6cf7;
+    --text: #e0e0e0;
+    --text-dim: #888;
+    --success: #00b894;
+    --danger: #e17055;
+    --radius: 10px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* ── 侧边栏 ── */
+  aside {
+    width: 260px;
+    min-width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100vh;
+    position: sticky;
+    top: 0;
+    overflow-y: auto;
+  }
+  aside h1 {
+    font-size: 1.2rem;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  aside h1 span { font-size: 1.5rem; }
+  .game-list { flex: 1; overflow-y: auto; }
+  .game-item {
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    cursor: pointer;
+    margin-bottom: 4px;
+    font-size: 0.9rem;
+    transition: background .15s;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .game-item:hover { background: var(--border); }
+  .game-item.active { background: var(--primary); }
+  .game-item .count {
+    background: rgba(255,255,255,.15);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+  }
+
+  /* ── 主区域 ── */
+  main {
+    flex: 1;
+    padding: 24px 32px;
+    overflow-y: auto;
+    height: 100vh;
+  }
+
+  /* ── 搜索栏 ── */
+  .search-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 8px;
+    align-items: center;
+  }
+  .search-bar input {
+    flex: 1;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 1rem;
+    outline: none;
+    transition: border-color .2s;
+  }
+  .search-bar input:focus { border-color: var(--primary); }
+  .search-bar select, .search-bar button {
+    padding: 12px 20px;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .search-bar button {
+    background: var(--primary);
+    border-color: var(--primary);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .search-bar button:hover { background: var(--primary-hover); }
+  .search-bar button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── 进度条 ── */
+  .progress-area {
+    margin-bottom: 16px;
+  }
+  .progress-bar-wrap {
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-bottom: 6px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 3px;
+    transition: width .3s;
+    width: 0%;
+  }
+  .progress-text {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+  .progress-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.9rem;
+  }
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid var(--border);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin .8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── 隐藏 ── */
+  .hidden { display: none !important; }
+
+  /* ── 标签 ── */
+  .tags {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tag {
+    padding: 4px 12px;
+    border-radius: 16px;
+    font-size: 0.8rem;
+    background: var(--border);
+    color: var(--text-dim);
+    cursor: pointer;
+  }
+  .tag.active { background: var(--primary); color: #fff; }
+
+  /* ── 画廊 ── */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 12px;
+  }
+  .gallery-item {
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    cursor: pointer;
+    aspect-ratio: 4/3;
+    background: var(--surface);
+    transition: transform .15s;
+  }
+  .gallery-item:hover { transform: scale(1.03); }
+  .gallery-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .gallery-item .info {
+    position: absolute;
+    bottom: 0;
+    left: 0; right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,.7));
+    padding: 8px;
+    font-size: 0.75rem;
+    color: #ccc;
+  }
+
+  /* ── Lightbox ── */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,.9);
+    z-index: 999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: var(--radius);
+  }
+  .lightbox .close {
+    position: absolute;
+    top: 20px;
+    right: 24px;
+    font-size: 2rem;
+    color: #fff;
+    cursor: pointer;
+  }
+  .lightbox .nav {
+    position: absolute;
+    top: 50%;
+    font-size: 2rem;
+    color: #fff;
+    cursor: pointer;
+    padding: 16px;
+    user-select: none;
+    transform: translateY(-50%);
+  }
+  .lightbox .prev { left: 16px; }
+  .lightbox .next { right: 16px; }
+
+  /* ── 空状态 ── */
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-dim);
+  }
+  .empty-state .icon { font-size: 4rem; margin-bottom: 16px; }
+  .empty-state p { font-size: 1.1rem; margin-bottom: 8px; }
+
+  /* ── 响应式 ── */
+  @media (max-width: 768px) {
+    body { flex-direction: column; }
+    aside { width: 100%; min-width: auto; height: auto; position: static; flex-shrink: 0; }
+    main { padding: 16px; }
+    .search-bar { flex-wrap: wrap; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 侧边栏 -->
+<aside>
+  <h1><span>🎮</span>游戏截图采集</h1>
+  <div class="game-list" id="gameList">
+    <div class="empty-state" style="padding:20px 0">
+      <p style="font-size:0.85rem">暂无采集记录</p>
+    </div>
+  </div>
+</aside>
+
+<!-- 主区域 -->
+<main>
+  <!-- 搜索栏 -->
+  <div class="search-bar">
+    <input type="text" id="keywordsInput"
+           placeholder="输入游戏关键词，如：羊了个羊, tile match, 3 tile..."
+           value="羊了个羊">
+    <select id="limitSelect">
+      <option value="50">50 张</option>
+      <option value="100" selected>100 张</option>
+      <option value="200">200 张</option>
+      <option value="300">300 张</option>
+    </select>
+    <select id="videoSelect">
+      <option value="0">无视频</option>
+      <option value="3" selected>3 个视频</option>
+      <option value="5">5 个视频</option>
+      <option value="10">10 个视频</option>
+    </select>
+    <button id="searchBtn" onclick="startSearch()">🔍 全网搜索</button>
+  </div>
+  <div style="font-size:0.8rem;color:var(--text-dim);margin-bottom:16px">
+    数据源：百度图片 · Bilibili · 3DM · 游民星空 · TapTap · Bing 国际
+  </div>
+
+  <!-- 进度条 -->
+  <div id="progressArea" class="progress-area hidden">
+    <div class="progress-status">
+      <div class="spinner"></div>
+      <span id="progressMessage">搜索中...</span>
+    </div>
+    <div class="progress-bar-wrap" style="margin-top:8px">
+      <div class="progress-bar-fill" id="progressFill"></div>
+    </div>
+    <div class="progress-text">
+      <span id="progressDetail"></span>
+      <span id="progressPercent">0%</span>
+    </div>
+  </div>
+
+  <!-- 标签 -->
+  <div id="tagsArea" class="tags hidden">
+    <span class="tag active" data-filter="all" onclick="filterGallery('all')">全部</span>
+    <span class="tag" data-filter="kept" onclick="filterGallery('kept')">✓ 通过</span>
+    <span class="tag" data-filter="removed" onclick="filterGallery('removed')">✗ 剔除</span>
+  </div>
+
+  <!-- 画廊 -->
+  <div id="gallery" class="gallery">
+    <div class="empty-state">
+      <div class="icon">🎯</div>
+      <p>输入关键词开始搜索游戏截图</p>
+      <p style="font-size:0.85rem">从全网搜索真实的游戏中截图</p>
+    </div>
+  </div>
+</main>
+
+<!-- Lightbox -->
+<div id="lightbox" class="lightbox hidden" onclick="closeLightbox()">
+  <span class="close">&times;</span>
+  <span class="nav prev" onclick="event.stopPropagation();navLightbox(-1)">‹</span>
+  <img id="lightboxImg" src="" onclick="event.stopPropagation()">
+  <span class="nav next" onclick="event.stopPropagation();navLightbox(1)">›</span>
+</div>
+
+<script>
+// ── 状态 ──
+let currentTaskId = null;
+let currentGame = null;
+let galleryImages = [];
+let lightboxIdx = -1;
+let filterMode = 'all';
+
+// ── 初始化 ──
+document.addEventListener('DOMContentLoaded', () => {
+  loadGames();
+  document.getElementById('keywordsInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') startSearch();
+  });
+});
+
+// ── 搜索 ──
+async function startSearch() {
+  const keywords = document.getElementById('keywordsInput').value.trim();
+  if (!keywords) return alert('请输入关键词');
+
+  const limit = parseInt(document.getElementById('limitSelect').value);
+  const videos = parseInt(document.getElementById('videoSelect').value);
+  const btn = document.getElementById('searchBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 搜索中...';
+
+  // 重置
+  document.getElementById('gallery').innerHTML = '';
+  document.getElementById('tagsArea').classList.add('hidden');
+  showProgress(true);
+
+  try {
+    const resp = await fetch(`/api/search?keywords=${encodeURIComponent(keywords)}&limit=${limit}&videos=${videos}`, { method: 'POST' });
+    const data = await resp.json();
+    if (data.error) { alert(data.error); resetUI(); return; }
+
+    currentTaskId = data.task_id;
+    listenProgress(currentTaskId);
+  } catch (e) {
+    alert('请求失败: ' + e.message);
+    resetUI();
+  }
+}
+
+function listenProgress(taskId) {
+  const es = new EventSource(`/api/progress/${taskId}`);
+
+  es.addEventListener('status', e => {
+    const d = JSON.parse(e.data);
+    document.getElementById('progressMessage').textContent = d.message;
+  });
+
+  es.addEventListener('progress', e => {
+    const d = JSON.parse(e.data);
+    const pct = d.total > 0 ? Math.round(d.done / d.total * 100) : 0;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('progressPercent').textContent = pct + '%';
+    document.getElementById('progressDetail').textContent = `${d.done}/${d.total}`;
+  });
+
+  es.addEventListener('complete', e => {
+    es.close();
+    const data = JSON.parse(e.data);
+    showProgress(false);
+    document.getElementById('searchBtn').disabled = false;
+    document.getElementById('searchBtn').textContent = '🔍 搜索';
+    currentGame = data.game_name;
+    loadGames();
+    loadGallery(data.game_name);
+  });
+
+  es.addEventListener('error', e => {
+    es.close();
+    const data = e.data ? JSON.parse(e.data) : { message: '未知错误' };
+    showProgress(false);
+    document.getElementById('searchBtn').disabled = false;
+    document.getElementById('searchBtn').textContent = '🔍 搜索';
+    alert('采集失败: ' + data.message);
+    loadGames();
+  });
+}
+
+function showProgress(visible) {
+  document.getElementById('progressArea').classList.toggle('hidden', !visible);
+  if (!visible) {
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('progressPercent').textContent = '0%';
+    document.getElementById('progressDetail').textContent = '';
+  }
+}
+
+function resetUI() {
+  showProgress(false);
+  document.getElementById('searchBtn').disabled = false;
+  document.getElementById('searchBtn').textContent = '🔍 搜索';
+}
+
+// ── 加载画廊 ──
+async function loadGallery(gameName) {
+  currentGame = gameName;
+  try {
+    const resp = await fetch(`/api/gallery/${gameName}`);
+    galleryImages = await resp.json();
+    renderGallery();
+    document.getElementById('tagsArea').classList.toggle('hidden', galleryImages.length === 0);
+  } catch (e) {
+    console.error('加载画廊失败', e);
+  }
+}
+
+function renderGallery() {
+  const el = document.getElementById('gallery');
+  let images = galleryImages;
+
+  if (images.length === 0) {
+    el.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>暂无截图</p></div>`;
+    return;
+  }
+
+  el.innerHTML = images.map((img, i) => `
+    <div class="gallery-item" onclick="openLightbox(${i})">
+      <img src="${img.thumbnail}" alt="截图 ${i+1}" loading="lazy"
+           onerror="this.src='data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 400 300%22><rect fill=%22%231a1a2e%22 width=%22400%22 height=%22300%22/><text fill=%22%23888%22 x=%22200%22 y=%22150%22 text-anchor=%22middle%22>加载失败</text></svg>'">
+      <div class="info">${img.filename} · ${(img.size/1024).toFixed(0)}KB</div>
+    </div>
+  `).join('');
+}
+
+function filterGallery(mode) {
+  filterMode = mode;
+  document.querySelectorAll('.tag').forEach(t => t.classList.toggle('active', t.dataset.filter === mode));
+  if (mode === 'all') renderGallery();
+}
+
+// ── Lightbox ──
+function openLightbox(idx) {
+  lightboxIdx = idx;
+  const lb = document.getElementById('lightbox');
+  lb.classList.remove('hidden');
+  updateLightboxImage();
+}
+
+function closeLightbox() {
+  document.getElementById('lightbox').classList.add('hidden');
+  lightboxIdx = -1;
+}
+
+function navLightbox(dir) {
+  lightboxIdx = (lightboxIdx + dir + galleryImages.length) % galleryImages.length;
+  updateLightboxImage();
+}
+
+function updateLightboxImage() {
+  if (lightboxIdx >= 0 && lightboxIdx < galleryImages.length) {
+    document.getElementById('lightboxImg').src = galleryImages[lightboxIdx].url;
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (lightboxIdx >= 0) {
+    if (e.key === 'Escape') closeLightbox();
+    if (e.key === 'ArrowLeft') navLightbox(-1);
+    if (e.key === 'ArrowRight') navLightbox(1);
+  }
+});
+
+// ── 侧边栏：已采集游戏 ──
+async function loadGames() {
+  try {
+    const resp = await fetch('/api/games');
+    const games = await resp.json();
+    const el = document.getElementById('gameList');
+
+    if (games.length === 0) {
+      el.innerHTML = '<div class="empty-state" style="padding:20px 0"><p style="font-size:0.85rem">暂无采集记录</p></div>';
+      return;
+    }
+
+    el.innerHTML = games.map(g => `
+      <div class="game-item ${g.name === currentGame ? 'active' : ''}" onclick="loadGallery('${g.name}')">
+        <span>🎮 ${g.name}</span>
+        <span class="count">${g.count}张</span>
+      </div>
+    `).join('');
+  } catch (e) {
+    console.error('加载游戏列表失败', e);
+  }
+}
+</script>
+
+</body>
+</html>

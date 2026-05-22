@@ -1,0 +1,58 @@
+{
+  "task_id": "1c43ab130f56",
+  "game_name": "tile_match_game",
+  "keywords": [
+    "tile match game"
+  ],
+  "timestamp": "2026-05-22T07:47:55.643797+00:00",
+  "total_found": 20,
+  "total_downloaded": 16,
+  "total_passed": 5,
+  "quality_stats": {
+    "duplicates": 0,
+    "blurry": 0,
+    "low_content": 0
+  },
+  "screenshots": [
+    {
+      "filename": "tile_match_game_0000.jpg",
+      "resolution": [
+        1242,
+        2208
+      ],
+      "blur_score": 1733.0
+    },
+    {
+      "filename": "tile_match_game_0001.jpg",
+      "resolution": [
+        1242,
+        2208
+      ],
+      "blur_score": 967.4
+    },
+    {
+      "filename": "tile_match_game_0002.png",
+      "resolution": [
+        1080,
+        1920
+      ],
+      "blur_score": 152.7
+    },
+    {
+      "filename": "tile_match_game_0003.jpg",
+      "resolution": [
+        1242,
+        2208
+      ],
+      "blur_score": 858.8
+    },
+    {
+      "filename": "tile_match_game_0004.jpg",
+      "resolution": [
+        1920,
+        1080
+      ],
+      "blur_score": 1426.3
+    }
+  ]
+}
